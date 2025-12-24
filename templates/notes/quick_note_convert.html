@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Convert Quick Note - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-content">
+        <h1 class="page-title">📝 Convert Quick Note</h1>
+        <p class="page-subtitle">Turn your quick capture into a full note</p>
+    </div>
+</div>
+
+<div class="convert-note-container">
+    <div class="original-content">
+        <h3>Original Quick Note</h3>
+        <div class="quick-note-preview">
+            {{ quick_note.content }}
+        </div>
+        <small class="text-muted">Captured {{ quick_note.created_at|timesince }} ago</small>
+    </div>
+    
+    <form action="{% url 'quick_note_convert' pk=quick_note.pk %}" method="post" class="convert-form">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="title" class="form-label">Title</label>
+            <input type="text" name="title" id="title" class="form-input" 
+                   value="{{ quick_note.content|truncatewords:8 }}" 
+                   placeholder="Note title..." required>
+        </div>
+        
+        <div class="form-group">
+            <label for="group" class="form-label">Group (Optional)</label>
+            <select name="group" id="group" class="form-select">
+                <option value="">No Group</option>
+                {% for group in groups %}
+                <option value="{{ group.id }}">{{ group.icon }} {{ group.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-actions">
+            <a href="{% url 'quick_note_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Convert to Note</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

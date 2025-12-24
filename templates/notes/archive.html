@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}Archive - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="notes-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">🗃️ Archive</h1>
+            <p class="page-subtitle">{{ notes.paginator.count }} archived note{{ notes.paginator.count|pluralize }}</p>
+        </div>
+    </div>
+    
+    <!-- Notes List -->
+    {% if notes %}
+    <div class="notes-list">
+        {% for note in notes %}
+        <article class="note-list-item note-archived">
+            <div class="note-list-content">
+                <h3 class="note-list-title">
+                    <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+                </h3>
+                <p class="note-list-preview">{{ note.content_preview }}</p>
+                <div class="note-list-meta">
+                    <span class="note-list-time">Archived {{ note.updated_at|days_ago }}</span>
+                    {% if note.group %}
+                    <span class="note-list-separator">•</span>
+                    <span class="note-list-group" style="--group-color: {{ note.group.color }}">
+                        {{ note.group.icon }} {{ note.group.name }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="note-list-actions">
+                <a href="{% url 'note_restore' slug=note.slug %}" class="btn btn-secondary btn-sm" title="Restore">
+                    ↩️ Restore
+                </a>
+                <a href="{% url 'note_delete' slug=note.slug %}" class="btn btn-danger btn-sm" title="Delete Permanently">
+                    🗑️
+                </a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if notes.has_other_pages %}
+    <nav class="pagination">
+        <div class="pagination-links">
+            {% if notes.has_previous %}
+            <a href="?page={{ notes.previous_page_number }}" class="pagination-link">&lsaquo; Prev</a>
+            {% endif %}
+            <span class="pagination-current">Page {{ notes.number }} of {{ notes.paginator.num_pages }}</span>
+            {% if notes.has_next %}
+            <a href="?page={{ notes.next_page_number }}" class="pagination-link">Next &rsaquo;</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🗃️</div>
+        <h3 class="empty-state-title">Archive is empty</h3>
+        <p class="empty-state-text">Notes you archive will appear here. Archiving is a great way to hide old notes without deleting them.</p>
+        <a href="{% url 'note_list' %}" class="btn btn-secondary">Back to Notes</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

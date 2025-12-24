@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}All Notes - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="notes-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">All Notes</h1>
+            <p class="page-subtitle">
+                {% if notes.paginator.count == 1 %}1 note{% else %}{{ notes.paginator.count }} notes{% endif %}
+                {% if current_filters.q %} matching "{{ current_filters.q }}"{% endif %}
+            </p>
+        </div>
+        <div class="page-header-actions">
+            <a href="{% url 'note_create' %}" class="btn btn-primary">
+                <span class="btn-icon">+</span> New Note
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters Bar -->
+    <div class="filters-bar">
+        <form method="get" class="filters-form" id="filters-form">
+            <div class="filters-row">
+                <!-- Search -->
+                <div class="filter-group filter-search">
+                    <input type="text" name="q" value="{{ current_filters.q }}" placeholder="Search notes..." class="form-input">
+                </div>
+                
+                <!-- Group Filter -->
+                <div class="filter-group">
+                    <select name="group" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Groups</option>
+                        {% for group in sidebar_groups %}
+                        <option value="{{ group.id }}" {% if current_filters.group == group.id|stringformat:"s" %}selected{% endif %}>
+                            {{ group.icon }} {{ group.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Sort -->
+                <div class="filter-group">
+                    <select name="sort" class="form-select" onchange="this.form.submit()">
+                        <option value="-updated_at" {% if current_filters.sort == '-updated_at' %}selected{% endif %}>Last Modified</option>
+                        <option value="-created_at" {% if current_filters.sort == '-created_at' %}selected{% endif %}>Newest First</option>
+                        <option value="created_at" {% if current_filters.sort == 'created_at' %}selected{% endif %}>Oldest First</option>
+                        <option value="title" {% if current_filters.sort == 'title' %}selected{% endif %}>Title A-Z</option>
+                        <option value="-title" {% if current_filters.sort == '-title' %}selected{% endif %}>Title Z-A</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-secondary">Apply</button>
+                
+                {% if current_filters.q or current_filters.group %}
+                <a href="{% url 'note_list' %}" class="btn btn-ghost">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Notes List -->
+    {% if notes %}
+    <div class="notes-list">
+        {% for note in notes %}
+        <article class="note-list-item {% if note.is_archived %}note-archived{% endif %}">
+            <div class="note-list-content">
+                <h3 class="note-list-title">
+                    {% if note.is_pinned %}<span class="pin-indicator" title="Pinned">📌</span>{% endif %}
+                    {% if note.is_archived %}<span class="archive-indicator" title="Archived">🗃️</span>{% endif %}
+                    <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+                </h3>
+                <p class="note-list-preview">{{ note.content_preview }}</p>
+                <div class="note-list-meta">
+                    <span class="note-list-time" title="{{ note.created_at|date:'F d, Y H:i' }}">
+                        Created {{ note.created_at|days_ago }}
+                    </span>
+                    <span class="note-list-separator">•</span>
+                    <span class="note-list-time" title="{{ note.updated_at|date:'F d, Y H:i' }}">
+                        Updated {{ note.updated_at|days_ago }}
+                    </span>
+                    {% if note.group %}
+                    <span class="note-list-separator">•</span>
+                    <a href="{% url 'notes_by_group' slug=note.group.slug %}" class="note-list-group" style="--group-color: {{ note.group.color }}">
+                        {{ note.group.icon }} {{ note.group.name }}
+                    </a>
+                    {% endif %}
+                </div>
+                {% if note.tags.exists %}
+                <div class="note-list-tags">
+                    {% for tag in note.tags.all %}
+                    <a href="{% url 'notes_by_tag' slug=tag.slug %}" class="tag-badge" style="--tag-color: {{ tag.color }}">
+                        {{ tag.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="note-list-actions">
+                <a href="{% url 'note_toggle_pin' slug=note.slug %}" class="btn btn-icon" title="{% if note.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                    {% if note.is_pinned %}📍{% else %}📌{% endif %}
+                </a>
+                <a href="{% url 'note_edit' slug=note.slug %}" class="btn btn-icon" title="Edit">✏️</a>
+                <a href="{% url 'note_delete' slug=note.slug %}" class="btn btn-icon btn-danger" title="Delete">🗑️</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if notes.has_other_pages %}
+    <nav class="pagination">
+        <div class="pagination-info">
+            Page {{ notes.number }} of {{ notes.paginator.num_pages }}
+        </div>
+        <div class="pagination-links">
+            {% if notes.has_previous %}
+            <a href="?page=1{% if current_filters.q %}&q={{ current_filters.q }}{% endif %}{% if current_filters.group %}&group={{ current_filters.group }}{% endif %}{% if current_filters.sort %}&sort={{ current_filters.sort }}{% endif %}" class="pagination-link">&laquo; First</a>
+            <a href="?page={{ notes.previous_page_number }}{% if current_filters.q %}&q={{ current_filters.q }}{% endif %}{% if current_filters.group %}&group={{ current_filters.group }}{% endif %}{% if current_filters.sort %}&sort={{ current_filters.sort }}{% endif %}" class="pagination-link">&lsaquo; Prev</a>
+            {% endif %}
+            
+            <span class="pagination-current">{{ notes.number }}</span>
+            
+            {% if notes.has_next %}
+            <a href="?page={{ notes.next_page_number }}{% if current_filters.q %}&q={{ current_filters.q }}{% endif %}{% if current_filters.group %}&group={{ current_filters.group }}{% endif %}{% if current_filters.sort %}&sort={{ current_filters.sort }}{% endif %}" class="pagination-link">Next &rsaquo;</a>
+            <a href="?page={{ notes.paginator.num_pages }}{% if current_filters.q %}&q={{ current_filters.q }}{% endif %}{% if current_filters.group %}&group={{ current_filters.group }}{% endif %}{% if current_filters.sort %}&sort={{ current_filters.sort }}{% endif %}" class="pagination-link">Last &raquo;</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <h3 class="empty-state-title">No notes found</h3>
+        {% if current_filters.q %}
+        <p class="empty-state-text">No notes match your search "{{ current_filters.q }}". Try a different search term.</p>
+        <a href="{% url 'note_list' %}" class="btn btn-secondary">Clear Search</a>
+        {% else %}
+        <p class="empty-state-text">Start building your knowledge base by creating your first note.</p>
+        <a href="{% url 'note_create' %}" class="btn btn-primary">Create Your First Note</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

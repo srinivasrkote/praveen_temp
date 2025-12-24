@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}{{ note.title }} - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="note-detail">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'note_list' %}">Notes</a>
+        {% if note.group %}
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'notes_by_group' slug=note.group.slug %}">{{ note.group.name }}</a>
+        {% endif %}
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ note.title|truncatewords:5 }}</span>
+    </nav>
+    
+    <!-- Note Header -->
+    <header class="note-header">
+        <div class="note-header-content">
+            <h1 class="note-title">
+                {% if note.is_pinned %}<span class="pin-badge" title="Pinned">📌</span>{% endif %}
+                {% if note.is_favorite %}<span class="favorite-badge" title="Favorite">⭐</span>{% endif %}
+                {% if note.is_archived %}<span class="archive-badge" title="Archived">🗃️</span>{% endif %}
+                {{ note.title }}
+            </h1>
+            
+            <div class="note-meta">
+                <div class="note-meta-item">
+                    <span class="meta-icon">📅</span>
+                    <span class="meta-text">Created {{ note.created_at|days_ago }}</span>
+                    <span class="meta-detail">({{ note.created_at|date:"F d, Y" }})</span>
+                </div>
+                <div class="note-meta-item">
+                    <span class="meta-icon">✏️</span>
+                    <span class="meta-text">Updated {{ note.updated_at|days_ago }}</span>
+                    <span class="meta-detail">({{ note.updated_at|date:"F d, Y H:i" }})</span>
+                </div>
+                <div class="note-meta-item">
+                    <span class="meta-icon">📖</span>
+                    <span class="meta-text">{{ note.word_count }} words</span>
+                    <span class="meta-detail">(~{{ note.reading_time }} min read)</span>
+                </div>
+                <div class="note-meta-item">
+                    <span class="meta-icon">👁️</span>
+                    <span class="meta-text">{{ note.view_count }} views</span>
+                </div>
+            </div>
+            
+            <!-- Group & Tags -->
+            <div class="note-taxonomy">
+                {% if note.group %}
+                <a href="{% url 'notes_by_group' slug=note.group.slug %}" class="note-group-badge" style="--group-color: {{ note.group.color }}">
+                    {{ note.group.icon }} {{ note.group.name }}
+                </a>
+                {% endif %}
+                
+                {% if note.tags.exists %}
+                <div class="note-tags">
+                    {% for tag in note.tags.all %}
+                    <a href="{% url 'notes_by_tag' slug=tag.slug %}" class="tag-badge" style="--tag-color: {{ tag.color }}">
+                        {{ tag.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="note-actions">
+            <a href="{% url 'note_reader' slug=note.slug %}" class="btn btn-success" title="Open in Reader Mode">
+                📖 Read
+            </a>
+            <a href="{% url 'note_toggle_favorite' slug=note.slug %}" class="btn btn-secondary" title="{% if note.is_favorite %}Remove from favorites{% else %}Add to favorites{% endif %}">
+                {% if note.is_favorite %}💛 Unfavorite{% else %}⭐ Favorite{% endif %}
+            </a>
+            <a href="{% url 'note_toggle_pin' slug=note.slug %}" class="btn btn-secondary" title="{% if note.is_pinned %}Unpin{% else %}Pin{% endif %}">
+                {% if note.is_pinned %}📍 Unpin{% else %}📌 Pin{% endif %}
+            </a>
+            <a href="{% url 'note_duplicate' slug=note.slug %}" class="btn btn-secondary" title="Duplicate note">
+                📋 Duplicate
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-secondary dropdown-toggle">📤 Export</button>
+                <div class="dropdown-menu">
+                    <a href="{% url 'note_export' slug=note.slug format='md' %}" class="dropdown-item">Markdown (.md)</a>
+                    <a href="{% url 'note_export' slug=note.slug format='json' %}" class="dropdown-item">JSON (.json)</a>
+                </div>
+            </div>
+            <a href="{% url 'note_edit' slug=note.slug %}" class="btn btn-primary">
+                ✏️ Edit
+            </a>
+            <a href="{% url 'note_delete' slug=note.slug %}" class="btn btn-danger">
+                🗑️ Delete
+            </a>
+        </div>
+    </header>
+    
+    {% if note.is_archived %}
+    <div class="alert alert-warning">
+        <span class="alert-icon">🗃️</span>
+        <span class="alert-text">This note is archived.</span>
+        <a href="{% url 'note_restore' slug=note.slug %}" class="alert-action">Restore Note</a>
+    </div>
+    {% endif %}
+    
+    <!-- Note Content -->
+    <article class="note-content prose">
+        {{ note.content|markdown_to_html }}
+    </article>
+    
+    <!-- File Attachments Section -->
+    <section class="attachments-section">
+        <div class="section-header">
+            <h2 class="section-title">📎 Attachments</h2>
+            <span class="attachment-count">{{ note.attachments.count }} file{% if note.attachments.count != 1 %}s{% endif %}</span>
+        </div>
+        
+        <!-- Upload Form -->
+        <form action="{% url 'attachment_upload' slug=note.slug %}" method="post" enctype="multipart/form-data" class="attachment-upload-form">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="file-input-label">
+                        <input type="file" name="file" class="file-input" required>
+                        <span class="file-input-text">📁 Choose File (max 5MB)</span>
+                    </label>
+                </div>
+                <div class="form-group form-group-flex">
+                    <input type="text" name="description" placeholder="Description (optional)" class="form-input">
+                </div>
+                <button type="submit" class="btn btn-secondary">📤 Upload</button>
+            </div>
+        </form>
+        
+        <!-- Attachments List -->
+        {% if note.attachments.exists %}
+        <div class="attachments-list">
+            {% for attachment in note.attachments.all %}
+            <div class="attachment-item">
+                <span class="attachment-icon {{ attachment.file_type_icon }}">
+                    {% if attachment.is_image %}🖼️
+                    {% elif attachment.is_pdf %}📄
+                    {% elif attachment.is_document %}📝
+                    {% elif attachment.is_spreadsheet %}📊
+                    {% elif attachment.is_archive %}📦
+                    {% elif attachment.is_code %}💻
+                    {% else %}📁{% endif %}
+                </span>
+                <div class="attachment-info">
+                    <span class="attachment-name">{{ attachment.filename }}</span>
+                    <span class="attachment-meta">{{ attachment.file_size_display }} • {{ attachment.uploaded_at|date:"M d, Y" }}</span>
+                    {% if attachment.description %}
+                    <span class="attachment-description">{{ attachment.description }}</span>
+                    {% endif %}
+                </div>
+                <div class="attachment-actions">
+                    <a href="{% url 'attachment_download' pk=attachment.pk %}" class="btn btn-sm btn-secondary" title="Download">
+                        📥 Download
+                    </a>
+                    <form action="{% url 'attachment_delete' pk=attachment.pk %}" method="post" class="inline-form" onsubmit="return confirm('Delete this attachment?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">🗑️</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="attachments-empty">No attachments yet. Use the form above to upload files.</p>
+        {% endif %}
+    </section>
+
+    <!-- Related Notes Section -->
+    {% if related_notes %}
+    <section class="related-notes-section">
+        <h2 class="section-title">🔗 Related Notes</h2>
+        <div class="related-notes-grid">
+            {% for related in related_notes %}
+            <a href="{% url 'note_detail' slug=related.slug %}" class="related-note-card">
+                <h4 class="related-note-title">{{ related.title }}</h4>
+                <p class="related-note-preview">{{ related.content_preview|truncatewords:15 }}</p>
+                <div class="related-note-tags">
+                    {% for tag in related.tags.all|slice:":3" %}
+                    <span class="mini-tag" style="--tag-color: {{ tag.color }}">{{ tag.name }}</span>
+                    {% endfor %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    
+    <!-- Version History Section -->
+    <section class="version-history-section">
+        <div class="section-header">
+            <h2 class="section-title">📜 Version History</h2>
+            <a href="{% url 'note_versions' slug=note.slug %}" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        
+        <!-- Create Version Manually -->
+        <form action="{% url 'note_create_version' slug=note.slug %}" method="post" class="create-version-form">
+            {% csrf_token %}
+            <div class="form-row">
+                <input type="text" name="description" placeholder="Version description (optional)" class="form-input">
+                <button type="submit" class="btn btn-secondary btn-sm">📸 Save Snapshot</button>
+            </div>
+        </form>
+        
+        {% if versions %}
+        <div class="versions-list">
+            {% for version in versions %}
+            <div class="version-item">
+                <span class="version-date">{{ version.created_at|date:"M d, Y H:i" }}</span>
+                <span class="version-desc">{{ version.change_description|default:"No description" }}</span>
+                <a href="{% url 'note_version_detail' slug=note.slug version_id=version.id %}" class="version-action">View</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="version-history-empty">No versions saved yet. Versions are created automatically on edit or manually above.</p>
+        {% endif %}
+    </section>
+    
+    <!-- Time Tracking Section -->
+    <section class="time-tracking-section">
+        <div class="section-header">
+            <h2 class="section-title">⏱️ Time Tracking</h2>
+            <span class="total-time">Total: {{ note.total_time_spent|format_duration }}</span>
+        </div>
+        
+        <!-- Add Time Entry Form -->
+        <form action="{% url 'add_time_entry' slug=note.slug %}" method="post" class="time-entry-form">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <input type="number" name="duration_minutes" placeholder="Minutes" min="1" class="form-input" required>
+                </div>
+                <div class="form-group form-group-flex">
+                    <input type="text" name="description" placeholder="What did you work on? (optional)" class="form-input">
+                </div>
+                <button type="submit" class="btn btn-secondary">+ Log Time</button>
+            </div>
+        </form>
+        
+        <!-- Time Entries List -->
+        {% if time_entries %}
+        <div class="time-entries-list">
+            {% for entry in time_entries %}
+            <div class="time-entry-item">
+                <span class="time-entry-duration">{{ entry.formatted_duration }}</span>
+                <span class="time-entry-description">{{ entry.description|default:"No description" }}</span>
+                <span class="time-entry-date">{{ entry.logged_at|days_ago }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="time-tracking-empty">No time entries yet. Use the form above to log your time.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">⚙️ Settings</h1>
+        <p class="page-subtitle">Customize your notes experience</p>
+    </div>
+    
+    <div class="settings-grid">
+        <!-- Preferences Form -->
+        <div class="settings-card">
+            <h2 class="settings-card-title">Preferences</h2>
+            
+            <form method="post" class="settings-form">
+                {% csrf_token %}
+                
+                <div class="form-group form-group-checkbox">
+                    {{ form.dark_mode }}
+                    <label for="id_dark_mode" class="form-label-checkbox">
+                        🌙 Dark Mode
+                    </label>
+                    <p class="form-hint">Enable dark theme for reduced eye strain</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_default_group" class="form-label">Default Group</label>
+                    {{ form.default_group }}
+                    <p class="form-hint">New notes will be assigned to this group by default</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_notes_per_page" class="form-label">Notes Per Page</label>
+                    {{ form.notes_per_page }}
+                    <p class="form-hint">Number of notes to show in list views</p>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_default_sort" class="form-label">Default Sort Order</label>
+                    {{ form.default_sort }}
+                    <p class="form-hint">How notes are sorted by default</p>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        💾 Save Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="settings-card">
+            <h2 class="settings-card-title">Quick Links</h2>
+            
+            <div class="settings-links">
+                <a href="{% url 'group_list' %}" class="settings-link">
+                    <span class="settings-link-icon">📁</span>
+                    <div class="settings-link-content">
+                        <span class="settings-link-title">Manage Groups</span>
+                        <span class="settings-link-desc">Create, edit, or delete groups</span>
+                    </div>
+                </a>
+                
+                <a href="{% url 'tag_list' %}" class="settings-link">
+                    <span class="settings-link-icon">🏷️</span>
+                    <div class="settings-link-content">
+                        <span class="settings-link-title">Manage Tags</span>
+                        <span class="settings-link-desc">Create, edit, or delete tags</span>
+                    </div>
+                </a>
+                
+                <a href="{% url 'archive' %}" class="settings-link">
+                    <span class="settings-link-icon">🗃️</span>
+                    <div class="settings-link-content">
+                        <span class="settings-link-title">View Archive</span>
+                        <span class="settings-link-desc">See archived notes</span>
+                    </div>
+                </a>
+                
+                <a href="/admin/" class="settings-link">
+                    <span class="settings-link-icon">🔧</span>
+                    <div class="settings-link-content">
+                        <span class="settings-link-title">Admin Panel</span>
+                        <span class="settings-link-desc">Advanced management tools</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+        
+        <!-- About -->
+        <div class="settings-card">
+            <h2 class="settings-card-title">About</h2>
+            <div class="settings-about">
+                <p><strong>Personal Notes</strong></p>
+                <p>Your personal knowledge vault for storing, organizing, and managing digital notes.</p>
+                <p class="settings-version">Version 1.0.0</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

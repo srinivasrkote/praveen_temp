@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}{{ tag.name }} - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="notes-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">
+                <span class="tag-badge tag-badge-lg" style="--tag-color: {{ tag.color }}">{{ tag.name }}</span>
+            </h1>
+            <p class="page-subtitle">
+                {{ notes.paginator.count }} note{{ notes.paginator.count|pluralize }} with this tag
+            </p>
+        </div>
+        <div class="page-header-actions">
+            <a href="{% url 'tag_edit' slug=tag.slug %}" class="btn btn-secondary">
+                ✏️ Edit Tag
+            </a>
+            <a href="{% url 'note_create' %}" class="btn btn-primary">
+                <span class="btn-icon">+</span> New Note
+            </a>
+        </div>
+    </div>
+    
+    <!-- Notes List -->
+    {% if notes %}
+    <div class="notes-list">
+        {% for note in notes %}
+        <article class="note-list-item">
+            <div class="note-list-content">
+                <h3 class="note-list-title">
+                    {% if note.is_pinned %}<span class="pin-indicator">📌</span>{% endif %}
+                    <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+                </h3>
+                <p class="note-list-preview">{{ note.content_preview }}</p>
+                <div class="note-list-meta">
+                    <span class="note-list-time">{{ note.updated_at|days_ago }}</span>
+                    {% if note.group %}
+                    <span class="note-list-separator">•</span>
+                    <span class="note-list-group" style="--group-color: {{ note.group.color }}">
+                        {{ note.group.icon }} {{ note.group.name }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="note-list-actions">
+                <a href="{% url 'note_edit' slug=note.slug %}" class="btn btn-icon" title="Edit">✏️</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if notes.has_other_pages %}
+    <nav class="pagination">
+        <div class="pagination-links">
+            {% if notes.has_previous %}
+            <a href="?page={{ notes.previous_page_number }}" class="pagination-link">&lsaquo; Prev</a>
+            {% endif %}
+            <span class="pagination-current">Page {{ notes.number }} of {{ notes.paginator.num_pages }}</span>
+            {% if notes.has_next %}
+            <a href="?page={{ notes.next_page_number }}" class="pagination-link">Next &rsaquo;</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <h3 class="empty-state-title">No notes with this tag</h3>
+        <p class="empty-state-text">Create a note and add the "{{ tag.name }}" tag to it.</p>
+        <a href="{% url 'note_create' %}" class="btn btn-primary">Create Note</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

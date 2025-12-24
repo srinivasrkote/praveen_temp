@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Tag - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="confirm-delete-page">
+    <div class="confirm-delete-card">
+        <div class="confirm-delete-icon">🏷️</div>
+        <h1 class="confirm-delete-title">Delete Tag?</h1>
+        <p class="confirm-delete-text">
+            Are you sure you want to delete the tag <strong>"{{ tag.name }}"</strong>?
+        </p>
+        <p class="confirm-delete-warning">
+            This tag is used on {{ tag.note_count }} note{{ tag.note_count|pluralize }}. 
+            Deleting it will remove the tag from all notes.
+        </p>
+        
+        <form method="post" class="confirm-delete-form">
+            {% csrf_token %}
+            
+            <div class="confirm-delete-actions">
+                <a href="{% url 'tag_list' %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-danger">
+                    🗑️ Delete Tag
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

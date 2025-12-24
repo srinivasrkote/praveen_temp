@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Statistics - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-content">
+        <h1 class="page-title">📊 Statistics</h1>
+        <p class="page-subtitle">Insights into your knowledge base</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'export_all_notes' %}" class="btn btn-secondary">📥 Export All Notes</a>
+    </div>
+</div>
+
+<!-- Overview Stats -->
+<div class="stats-overview">
+    <div class="stat-card">
+        <div class="stat-icon">📝</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ active_notes }}</div>
+            <div class="stat-label">Active Notes</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🗃️</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ archived_notes }}</div>
+            <div class="stat-label">Archived</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📌</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ pinned_notes }}</div>
+            <div class="stat-label">Pinned</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ favorite_notes }}</div>
+            <div class="stat-label">Favorites</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏷️</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ total_tags }}</div>
+            <div class="stat-label">Tags</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📁</div>
+        <div class="stat-content">
+            <div class="stat-value">{{ total_groups }}</div>
+            <div class="stat-label">Groups</div>
+        </div>
+    </div>
+</div>
+
+<!-- Writing Stats -->
+<div class="stats-section">
+    <h2 class="section-title">✍️ Writing Statistics</h2>
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-box-value">{{ total_words|intcomma }}</div>
+            <div class="stat-box-label">Total Words Written</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-box-value">{{ avg_words }}</div>
+            <div class="stat-box-label">Avg Words per Note</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-box-value">{{ total_time_hours }}h {{ total_time_minutes }}m</div>
+            <div class="stat-box-label">Total Time Logged</div>
+        </div>
+    </div>
+</div>
+
+<!-- Most Viewed Notes -->
+<div class="stats-section">
+    <h2 class="section-title">👁️ Most Viewed Notes</h2>
+    {% if most_viewed %}
+    <div class="stats-list">
+        {% for note in most_viewed %}
+        <div class="stats-list-item">
+            <span class="stats-list-rank">#{{ forloop.counter }}</span>
+            <a href="{% url 'note_detail' slug=note.slug %}" class="stats-list-title">{{ note.title }}</a>
+            <span class="stats-list-value">{{ note.view_count }} views</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-message">No views recorded yet.</p>
+    {% endif %}
+</div>
+
+<!-- Tag Usage -->
+<div class="stats-section">
+    <h2 class="section-title">🏷️ Tag Usage</h2>
+    {% if tag_usage %}
+    <div class="tag-usage-chart">
+        {% for tag in tag_usage %}
+        <div class="tag-usage-item">
+            <div class="tag-usage-bar" style="--bar-width: {{ tag.usage_count|default:0 }}%; --tag-color: {{ tag.color }}">
+                <span class="tag-name">{{ tag.name }}</span>
+            </div>
+            <span class="tag-count">{{ tag.usage_count }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-message">No tags created yet.</p>
+    {% endif %}
+</div>
+
+<!-- Group Distribution -->
+<div class="stats-section">
+    <h2 class="section-title">📁 Notes by Group</h2>
+    {% if group_distribution %}
+    <div class="group-distribution">
+        {% for group in group_distribution %}
+        <div class="group-dist-item">
+            <span class="group-icon" style="color: {{ group.color }}">{{ group.icon }}</span>
+            <span class="group-name">{{ group.name }}</span>
+            <div class="group-bar-container">
+                <div class="group-bar" style="--bar-width: {% widthratio group.note_count active_notes 100 %}%; --group-color: {{ group.color }}"></div>
+            </div>
+            <span class="group-count">{{ group.note_count }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-message">No groups created yet.</p>
+    {% endif %}
+</div>
+
+<!-- Most Tagged Notes -->
+<div class="stats-section">
+    <h2 class="section-title">🏷️ Most Tagged Notes</h2>
+    {% if most_tagged %}
+    <div class="stats-list">
+        {% for note in most_tagged %}
+        {% if note.tag_count > 0 %}
+        <div class="stats-list-item">
+            <span class="stats-list-rank">#{{ forloop.counter }}</span>
+            <a href="{% url 'note_detail' slug=note.slug %}" class="stats-list-title">{{ note.title }}</a>
+            <span class="stats-list-value">{{ note.tag_count }} tags</span>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-message">No tagged notes yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

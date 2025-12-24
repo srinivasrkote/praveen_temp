@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}Dashboard - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Welcome Section -->
+    <div class="dashboard-header">
+        <h1 class="page-title">Welcome back! 👋</h1>
+        <p class="page-subtitle">Here's what's happening in your notes</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_notes }}</div>
+                <div class="stat-label">Total Notes</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ notes_this_week }}</div>
+                <div class="stat-label">This Week</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🏷️</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_tags }}</div>
+                <div class="stat-label">Tags</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📁</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_groups }}</div>
+                <div class="stat-label">Groups</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content Grid -->
+    <div class="dashboard-grid">
+        <!-- Pinned Notes -->
+        {% if pinned_notes %}
+        <section class="dashboard-section">
+            <div class="section-header">
+                <h2 class="section-title">📌 Pinned Notes</h2>
+            </div>
+            <div class="notes-grid notes-grid-compact">
+                {% for note in pinned_notes %}
+                <article class="note-card note-card-pinned">
+                    <div class="note-card-header">
+                        <h3 class="note-card-title">
+                            <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+                        </h3>
+                        <span class="note-card-pin" title="Pinned">📌</span>
+                    </div>
+                    <p class="note-card-preview">{{ note.content_preview }}</p>
+                    <div class="note-card-meta">
+                        <span class="note-card-time">{{ note.updated_at|days_ago }}</span>
+                        {% if note.group %}
+                        <span class="note-card-group" style="--group-color: {{ note.group.color }}">
+                            {{ note.group.icon }} {{ note.group.name }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        
+        <!-- Recent Notes -->
+        <section class="dashboard-section">
+            <div class="section-header">
+                <h2 class="section-title">🕐 Recent Notes</h2>
+                <a href="{% url 'note_list' %}" class="section-link">View All →</a>
+            </div>
+            
+            {% if recent_notes %}
+            <div class="notes-list">
+                {% for note in recent_notes %}
+                <article class="note-list-item">
+                    <div class="note-list-content">
+                        <h3 class="note-list-title">
+                            {% if note.is_pinned %}<span class="pin-indicator">📌</span>{% endif %}
+                            <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+                        </h3>
+                        <p class="note-list-preview">{{ note.content_preview }}</p>
+                        <div class="note-list-meta">
+                            <span class="note-list-time">{{ note.updated_at|days_ago }}</span>
+                            {% if note.group %}
+                            <span class="note-list-group" style="--group-color: {{ note.group.color }}">
+                                {{ note.group.icon }} {{ note.group.name }}
+                            </span>
+                            {% endif %}
+                            {% for tag in note.tags.all|slice:":3" %}
+                            <span class="note-list-tag">{{ tag.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="note-list-actions">
+                        <a href="{% url 'note_edit' slug=note.slug %}" class="btn btn-icon" title="Edit">✏️</a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📝</div>
+                <h3 class="empty-state-title">No notes yet</h3>
+                <p class="empty-state-text">Start building your knowledge base by creating your first note.</p>
+                <a href="{% url 'note_create' %}" class="btn btn-primary">Create Your First Note</a>
+            </div>
+            {% endif %}
+        </section>
+        
+        <!-- Sidebar -->
+        <aside class="dashboard-sidebar">
+            <!-- Quick Actions -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-card-title">Quick Actions</h3>
+                <div class="quick-actions">
+                    <a href="{% url 'note_create' %}" class="quick-action">
+                        <span class="quick-action-icon">➕</span>
+                        <span class="quick-action-text">New Note</span>
+                    </a>
+                    <a href="{% url 'tag_create' %}" class="quick-action">
+                        <span class="quick-action-icon">🏷️</span>
+                        <span class="quick-action-text">New Tag</span>
+                    </a>
+                    <a href="{% url 'group_create' %}" class="quick-action">
+                        <span class="quick-action-icon">📁</span>
+                        <span class="quick-action-text">New Group</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Popular Tags -->
+            {% if popular_tags %}
+            <div class="sidebar-card">
+                <h3 class="sidebar-card-title">Popular Tags</h3>
+                <div class="tag-cloud">
+                    {% for tag in popular_tags %}
+                    <a href="{% url 'notes_by_tag' slug=tag.slug %}" class="tag-cloud-item" style="--tag-color: {{ tag.color }}">
+                        {{ tag.name }}
+                        <span class="tag-count">{{ tag.usage_count }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Favorites -->
+            {% if favorite_notes %}
+            <div class="sidebar-card">
+                <h3 class="sidebar-card-title">⭐ Favorites</h3>
+                <ul class="favorites-list">
+                    {% for note in favorite_notes %}
+                    <li>
+                        <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title|truncatewords:5 }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'favorites' %}" class="sidebar-link">View all favorites →</a>
+            </div>
+            {% endif %}
+            
+            <!-- Quick Note Capture -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-card-title">⚡ Quick Capture</h3>
+                <form action="{% url 'quick_note_create' %}" method="post" class="quick-capture-form">
+                    {% csrf_token %}
+                    <textarea name="content" placeholder="Quick thought..." rows="3" class="quick-capture-input" required></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm btn-block">Capture</button>
+                </form>
+                {% if quick_notes %}
+                <div class="quick-notes-preview">
+                    <p class="quick-notes-count">{{ quick_notes|length }} pending quick note{{ quick_notes|pluralize }}</p>
+                    <a href="{% url 'quick_note_list' %}" class="sidebar-link">Review →</a>
+                </div>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

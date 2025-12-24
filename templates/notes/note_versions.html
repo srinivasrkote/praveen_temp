@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Version History - {{ note.title }} - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-content">
+        <nav class="breadcrumb">
+            <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">Version History</span>
+        </nav>
+        <h1 class="page-title">📜 Version History</h1>
+        <p class="page-subtitle">Track changes and restore previous versions</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'note_detail' slug=note.slug %}" class="btn btn-secondary">← Back to Note</a>
+    </div>
+</div>
+
+{% if versions %}
+<div class="versions-timeline">
+    <!-- Current Version -->
+    <div class="version-card version-current">
+        <div class="version-marker">Now</div>
+        <div class="version-content">
+            <h3 class="version-title">Current Version</h3>
+            <p class="version-preview">{{ note.content|truncatewords:30 }}</p>
+            <div class="version-meta">
+                <span>Last updated: {{ note.updated_at|date:"F d, Y H:i" }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Previous Versions -->
+    {% for version in versions %}
+    <div class="version-card">
+        <div class="version-marker">{{ forloop.counter }}</div>
+        <div class="version-content">
+            <h3 class="version-title">{{ version.title }}</h3>
+            <p class="version-description">{{ version.change_description|default:"No description" }}</p>
+            <p class="version-preview">{{ version.content|truncatewords:30 }}</p>
+            <div class="version-meta">
+                <span>Saved: {{ version.created_at|date:"F d, Y H:i" }}</span>
+            </div>
+            <div class="version-actions">
+                <a href="{% url 'note_version_detail' slug=note.slug version_id=version.id %}" class="btn btn-secondary btn-sm">👁️ View</a>
+                <form action="{% url 'note_version_restore' slug=note.slug version_id=version.id %}" method="post" class="inline-form" onsubmit="return confirm('Restore this version? A snapshot of the current version will be saved first.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">⏪ Restore</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📜</div>
+    <h2>No Version History</h2>
+    <p>Versions are created automatically when you edit a note (if enabled in settings) or manually by clicking "Save Snapshot" on the note detail page.</p>
+    <a href="{% url 'note_detail' slug=note.slug %}" class="btn btn-primary">Back to Note</a>
+</div>
+{% endif %}
+{% endblock %}

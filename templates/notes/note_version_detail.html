@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}Version {{ version.id }} - {{ note.title }} - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-content">
+        <nav class="breadcrumb">
+            <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+            <span class="breadcrumb-separator">/</span>
+            <a href="{% url 'note_versions' slug=note.slug %}">Versions</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">Version {{ version.id }}</span>
+        </nav>
+        <h1 class="page-title">📜 Version from {{ version.created_at|date:"F d, Y H:i" }}</h1>
+        <p class="page-subtitle">{{ version.change_description|default:"No description" }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'note_versions' slug=note.slug %}" class="btn btn-secondary">← All Versions</a>
+        <form action="{% url 'note_version_restore' slug=note.slug version_id=version.id %}" method="post" class="inline-form" onsubmit="return confirm('Restore this version? A snapshot of the current version will be saved first.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">⏪ Restore This Version</button>
+        </form>
+    </div>
+</div>
+
+<div class="version-detail">
+    <div class="version-info">
+        <div class="info-row">
+            <span class="info-label">Title at this version:</span>
+            <span class="info-value">{{ version.title }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Saved on:</span>
+            <span class="info-value">{{ version.created_at|date:"F d, Y H:i" }}</span>
+        </div>
+    </div>
+    
+    <div class="version-content-section">
+        <h2>Content at this Version</h2>
+        <article class="note-content prose version-content-preview">
+            {{ version.content|markdown_to_html }}
+        </article>
+    </div>
+    
+    <!-- Side by side comparison -->
+    <div class="version-comparison">
+        <h2>Compare with Current</h2>
+        <div class="comparison-grid">
+            <div class="comparison-col">
+                <h4>This Version</h4>
+                <div class="comparison-content">
+                    <strong>Title:</strong> {{ version.title }}<br>
+                    <strong>Content Length:</strong> {{ version.content|length }} chars
+                </div>
+            </div>
+            <div class="comparison-col">
+                <h4>Current Version</h4>
+                <div class="comparison-content">
+                    <strong>Title:</strong> {{ note.title }}<br>
+                    <strong>Content Length:</strong> {{ note.content|length }} chars
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

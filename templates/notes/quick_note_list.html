@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Quick Notes - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-content">
+        <h1 class="page-title">⚡ Quick Notes</h1>
+        <p class="page-subtitle">Capture thoughts instantly, convert them later</p>
+    </div>
+</div>
+
+<!-- Quick Note Input -->
+<div class="quick-note-form-container">
+    <form action="{% url 'quick_note_create' %}" method="post" class="quick-note-form-large">
+        {% csrf_token %}
+        <textarea name="content" placeholder="Capture a quick thought... (Press Ctrl+Enter to save)" class="quick-note-textarea" rows="4" required></textarea>
+        <div class="quick-note-actions">
+            <button type="submit" class="btn btn-primary">⚡ Capture Note</button>
+        </div>
+    </form>
+</div>
+
+<!-- Quick Notes List -->
+{% if quick_notes %}
+<div class="quick-notes-list">
+    <h2 class="section-title">📋 Captured Notes</h2>
+    {% for qn in quick_notes %}
+    <div class="quick-note-item">
+        <div class="quick-note-content">
+            <p>{{ qn.content }}</p>
+            <span class="quick-note-date">{{ qn.created_at|timesince }} ago</span>
+        </div>
+        <div class="quick-note-item-actions">
+            <a href="{% url 'quick_note_convert' pk=qn.pk %}" class="btn btn-primary btn-sm">📝 Convert to Note</a>
+            <form action="{% url 'quick_note_delete' pk=qn.pk %}" method="post" class="inline-form" onsubmit="return confirm('Delete this quick note?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">🗑️ Delete</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">⚡</div>
+    <h2>No Quick Notes</h2>
+    <p>Use the form above to capture quick thoughts. You can convert them to full notes later.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Ctrl+Enter to submit quick note
+document.querySelector('.quick-note-textarea')?.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+        this.closest('form').submit();
+    }
+});
+</script>
+{% endblock %}

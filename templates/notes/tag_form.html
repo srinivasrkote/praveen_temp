@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Tag - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'tag_list' %}">Tags</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ action }} Tag</span>
+    </nav>
+    
+    <div class="form-card">
+        <h1 class="form-card-title">{{ action }} Tag</h1>
+        
+        <form method="post" class="simple-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="id_name" class="form-label">Tag Name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div class="form-error">{{ form.name.errors.0 }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="id_color" class="form-label">Color</label>
+                {{ form.color }}
+                {% if form.color.errors %}
+                <div class="form-error">{{ form.color.errors.0 }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    💾 Save Tag
+                </button>
+                <a href="{% url 'tag_list' %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

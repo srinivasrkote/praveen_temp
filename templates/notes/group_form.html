@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Group - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'group_list' %}">Groups</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ action }} Group</span>
+    </nav>
+    
+    <div class="form-card">
+        <h1 class="form-card-title">{{ action }} Group</h1>
+        
+        <form method="post" class="simple-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="id_name" class="form-label">Group Name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <div class="form-error">{{ form.name.errors.0 }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="id_description" class="form-label">Description (optional)</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                <div class="form-error">{{ form.description.errors.0 }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="id_icon" class="form-label">Icon (emoji)</label>
+                    {{ form.icon }}
+                    {% if form.icon.errors %}
+                    <div class="form-error">{{ form.icon.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_color" class="form-label">Color</label>
+                    {{ form.color }}
+                    {% if form.color.errors %}
+                    <div class="form-error">{{ form.color.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_order" class="form-label">Sort Order</label>
+                    {{ form.order }}
+                    {% if form.order.errors %}
+                    <div class="form-error">{{ form.order.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    💾 Save Group
+                </button>
+                <a href="{% url 'group_list' %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

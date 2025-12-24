@@ -1,0 +1,14 @@
+# Personal Notes - Requirements
+# Django web application for personal note management
+
+# Core Framework
+Django>=5.0,<6.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Markdown Support
+markdown>=3.5
+
+# Code Highlighting (for markdown)
+Pygments>=2.17

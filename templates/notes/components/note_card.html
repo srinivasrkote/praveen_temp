@@ -1,0 +1,26 @@
+{% load note_extras %}
+<article class="note-card {% if note.is_pinned %}note-card-pinned{% endif %}">
+    <div class="note-card-header">
+        <h3 class="note-card-title">
+            {% if note.is_pinned %}<span class="pin-indicator">📌</span>{% endif %}
+            <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title }}</a>
+        </h3>
+        <a href="{% url 'note_reader' slug=note.slug %}" class="note-card-read-btn" title="Open in Reader">📖</a>
+    </div>
+    <p class="note-card-preview">{{ note.content_preview }}</p>
+    <div class="note-card-meta">
+        <span class="note-card-time">{{ note.updated_at|days_ago }}</span>
+        {% if show_group and note.group %}
+        <span class="note-card-group" style="--group-color: {{ note.group.color }}">
+            {{ note.group.icon }} {{ note.group.name }}
+        </span>
+        {% endif %}
+    </div>
+    {% if note.tags.exists %}
+    <div class="note-card-tags">
+        {% for tag in note.tags.all|slice:":3" %}
+        <span class="tag-badge-sm" style="--tag-color: {{ tag.color }}">{{ tag.name }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+</article>

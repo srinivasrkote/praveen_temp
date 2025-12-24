@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}Tags - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="tags-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-content">
+            <h1 class="page-title">🏷️ Tags</h1>
+            <p class="page-subtitle">{{ tags|length }} tag{{ tags|length|pluralize }}</p>
+        </div>
+        <div class="page-header-actions">
+            <a href="{% url 'tag_create' %}" class="btn btn-primary">
+                <span class="btn-icon">+</span> New Tag
+            </a>
+        </div>
+    </div>
+    
+    <!-- Tags Grid -->
+    {% if tags %}
+    <div class="tags-grid">
+        {% for tag in tags %}
+        <div class="tag-card">
+            <div class="tag-card-header" style="--tag-color: {{ tag.color }}">
+                <a href="{% url 'notes_by_tag' slug=tag.slug %}" class="tag-card-name">
+                    {{ tag.name }}
+                </a>
+                <span class="tag-card-count">{{ tag.usage_count }} note{{ tag.usage_count|pluralize }}</span>
+            </div>
+            <div class="tag-card-actions">
+                <a href="{% url 'notes_by_tag' slug=tag.slug %}" class="btn btn-sm btn-ghost">
+                    View Notes
+                </a>
+                <a href="{% url 'tag_edit' slug=tag.slug %}" class="btn btn-sm btn-ghost">
+                    Edit
+                </a>
+                <a href="{% url 'tag_delete' slug=tag.slug %}" class="btn btn-sm btn-ghost btn-danger">
+                    Delete
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🏷️</div>
+        <h3 class="empty-state-title">No tags yet</h3>
+        <p class="empty-state-text">Tags help you organize and find notes quickly. Create your first tag to get started.</p>
+        <a href="{% url 'tag_create' %}" class="btn btn-primary">Create Your First Tag</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

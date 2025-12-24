@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Note - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="confirm-delete-page">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'note_list' %}">Notes</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'note_detail' slug=note.slug %}">{{ note.title|truncatewords:5 }}</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">Delete</span>
+    </nav>
+    
+    <div class="confirm-delete-card">
+        <div class="confirm-delete-icon">🗑️</div>
+        <h1 class="confirm-delete-title">Delete Note?</h1>
+        <p class="confirm-delete-text">
+            Are you sure you want to delete <strong>"{{ note.title }}"</strong>?
+        </p>
+        
+        <div class="note-preview">
+            <p>{{ note.content_preview }}</p>
+            <div class="note-preview-meta">
+                Created {{ note.created_at|timesince }} ago • {{ note.word_count }} words
+            </div>
+        </div>
+        
+        <form method="post" class="confirm-delete-form">
+            {% csrf_token %}
+            
+            <div class="confirm-delete-actions">
+                <button type="submit" name="action" value="archive" class="btn btn-secondary">
+                    🗃️ Archive Instead
+                </button>
+                <button type="submit" name="action" value="delete" class="btn btn-danger">
+                    🗑️ Delete Permanently
+                </button>
+            </div>
+            
+            <a href="{% url 'note_detail' slug=note.slug %}" class="btn btn-ghost btn-block">
+                Cancel
+            </a>
+        </form>
+        
+        <p class="confirm-delete-hint">
+            💡 Tip: Archiving keeps the note but hides it from your main lists.
+        </p>
+    </div>
+</div>
+{% endblock %}

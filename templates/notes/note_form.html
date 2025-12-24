@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}{{ action }} Note - Personal Notes{% endblock %}
+
+{% block content %}
+<div class="note-form-page">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
+        <span class="breadcrumb-separator">/</span>
+        <a href="{% url 'note_list' %}">Notes</a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ action }} Note</span>
+    </nav>
+    
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">{{ action }} Note</h1>
+        {% if note %}
+        <p class="page-subtitle">Last edited {{ note.updated_at|days_ago }}</p>
+        {% endif %}
+    </div>
+    
+    <!-- Note Form -->
+    <form method="post" class="note-form">
+        {% csrf_token %}
+        
+        <div class="form-layout">
+            <div class="form-main">
+                <!-- Title -->
+                <div class="form-group">
+                    <label for="id_title" class="form-label">Title</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                    <div class="form-error">{{ form.title.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <!-- Content -->
+                <div class="form-group">
+                    <label for="id_content" class="form-label">
+                        Content
+                        <span class="form-label-hint">Markdown supported</span>
+                    </label>
+                    {{ form.content }}
+                    {% if form.content.errors %}
+                    <div class="form-error">{{ form.content.errors.0 }}</div>
+                    {% endif %}
+                    <div class="form-hint">
+                        <strong>Markdown tips:</strong> 
+                        **bold**, *italic*, # Heading, - list item, `code`, [link](url)
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-sidebar">
+                <!-- Group -->
+                <div class="form-group">
+                    <label for="id_group" class="form-label">Group</label>
+                    {{ form.group }}
+                    {% if form.group.errors %}
+                    <div class="form-error">{{ form.group.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                
+                <!-- Tags -->
+                <div class="form-group">
+                    <label for="tag-input" class="form-label">Tags</label>
+                    {{ form.tag_names }}
+                    {% if form.tag_names.errors %}
+                    <div class="form-error">{{ form.tag_names.errors.0 }}</div>
+                    {% endif %}
+                    <div class="form-hint">Separate tags with commas</div>
+                </div>
+                
+                <!-- Pin -->
+                <div class="form-group form-group-checkbox">
+                    {{ form.is_pinned }}
+                    <label for="id_is_pinned" class="form-label-checkbox">
+                        📌 Pin this note
+                    </label>
+                </div>
+                
+                <!-- Actions -->
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        💾 Save Note
+                    </button>
+                    {% if note %}
+                    <a href="{% url 'note_detail' slug=note.slug %}" class="btn btn-secondary btn-block">
+                        Cancel
+                    </a>
+                    {% else %}
+                    <a href="{% url 'note_list' %}" class="btn btn-secondary btn-block">
+                        Cancel
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-resize textarea
+const textarea = document.querySelector('.form-textarea');
+if (textarea) {
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+    // Trigger on load
+    textarea.dispatchEvent(new Event('input'));
+}
+
+// Keyboard shortcut for save (Ctrl+S)
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        document.querySelector('.note-form').submit();
+    }
+});
+</script>
+{% endblock %}

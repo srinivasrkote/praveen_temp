@@ -1,0 +1,9 @@
+{% if linked %}
+<a href="{% url 'notes_by_tag' slug=tag.slug %}" class="tag-badge" style="--tag-color: {{ tag.color }}">
+    {{ tag.name }}
+</a>
+{% else %}
+<span class="tag-badge" style="--tag-color: {{ tag.color }}">
+    {{ tag.name }}
+</span>
+{% endif %}

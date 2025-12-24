@@ -1,0 +1,885 @@
+{% extends 'base.html' %}
+{% load note_extras %}
+
+{% block title %}{{ note.title }} - Reader{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Reader Mode Styles */
+    .reader-container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    
+    /* Sidebar collapsed state for reader */
+    body.reader-sidebar-collapsed .sidebar {
+        transform: translateX(-100%);
+        position: fixed;
+    }
+    
+    body.reader-sidebar-collapsed .main-content {
+        margin-left: 0;
+    }
+    
+    /* Top Navigation Bar - Always visible */
+    .reader-nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 150;
+        background: var(--bg-primary);
+        border-bottom: 1px solid var(--border-color);
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: left 0.3s ease;
+    }
+    
+    body:not(.reader-sidebar-collapsed) .reader-nav {
+        left: 260px;
+    }
+    
+    @media (max-width: 768px) {
+        body:not(.reader-sidebar-collapsed) .reader-nav {
+            left: 0;
+        }
+    }
+    
+    .reader-nav-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .reader-nav-center {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .reader-nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    /* Sidebar Toggle Button */
+    .sidebar-toggle-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        cursor: pointer;
+        font-size: 1.25rem;
+        transition: all 0.2s;
+    }
+    
+    .sidebar-toggle-btn:hover {
+        background: var(--bg-tertiary);
+        border-color: var(--primary-color);
+    }
+    
+    .sidebar-toggle-btn.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    
+    /* Floating Show Sidebar Button - appears when sidebar is hidden */
+    .floating-sidebar-btn {
+        display: none;
+        position: fixed;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 200;
+        width: 44px;
+        height: 44px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 50%;
+        color: var(--text-primary);
+        cursor: pointer;
+        font-size: 1.25rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    
+    .floating-sidebar-btn:hover {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    body.reader-sidebar-collapsed .floating-sidebar-btn {
+        display: flex;
+    }
+    
+    .back-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+    }
+    
+    .back-btn:hover {
+        background: var(--bg-tertiary);
+        border-color: var(--primary-color);
+    }
+    
+    .note-position {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        padding: 0.5rem 1rem;
+        background: var(--bg-secondary);
+        border-radius: 20px;
+    }
+    
+    .nav-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        text-decoration: none;
+        font-size: 1.25rem;
+        transition: all 0.2s;
+    }
+    
+    .nav-arrow:hover:not(.disabled) {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    
+    .nav-arrow.disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+    
+    /* View Options */
+    .view-options {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .view-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 1rem;
+    }
+    
+    .view-btn:hover {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+    }
+    
+    .view-btn.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    
+    /* Filter Bar */
+    .filter-bar {
+        position: fixed;
+        top: 60px;
+        left: 0;
+        right: 0;
+        z-index: 140;
+        background: var(--bg-secondary);
+        padding: 0.75rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        transition: left 0.3s ease;
+    }
+    
+    body:not(.reader-sidebar-collapsed) .filter-bar {
+        left: 260px;
+    }
+    
+    @media (max-width: 768px) {
+        body:not(.reader-sidebar-collapsed) .filter-bar {
+            left: 0;
+        }
+    }
+    
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .filter-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+    
+    .filter-select {
+        padding: 0.4rem 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+    
+    .filter-select:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+    
+    /* Reader Content */
+    .reader-content {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+        padding-top: 140px; /* Account for fixed top bar + filter bar */
+        min-height: calc(100vh - 100px);
+    }
+    
+    .reader-content.wide {
+        max-width: 1000px;
+    }
+    
+    .reader-content.full {
+        max-width: 100%;
+        padding: 2rem 4rem;
+        padding-top: 140px;
+    }
+    
+    /* Note Header in Reader */
+    .reader-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    .reader-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.2;
+        margin-bottom: 1rem;
+    }
+    
+    .reader-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+    
+    .reader-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .reader-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    .reader-tag {
+        padding: 0.25rem 0.75rem;
+        background: var(--bg-secondary);
+        border-radius: 20px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    
+    .reader-tag:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+    
+    /* Note Body */
+    .reader-body {
+        font-size: 1.125rem;
+        line-height: 1.8;
+        color: var(--text-primary);
+    }
+    
+    .reader-body.small {
+        font-size: 1rem;
+    }
+    
+    .reader-body.large {
+        font-size: 1.25rem;
+    }
+    
+    .reader-body.xlarge {
+        font-size: 1.5rem;
+    }
+    
+    .reader-body h1, .reader-body h2, .reader-body h3 {
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+    
+    .reader-body p {
+        margin-bottom: 1.5rem;
+    }
+    
+    .reader-body pre {
+        background: var(--bg-secondary);
+        padding: 1rem;
+        border-radius: 8px;
+        overflow-x: auto;
+    }
+    
+    .reader-body code {
+        background: var(--bg-secondary);
+        padding: 0.2rem 0.4rem;
+        border-radius: 4px;
+        font-size: 0.9em;
+    }
+    
+    .reader-body blockquote {
+        border-left: 4px solid var(--primary-color);
+        margin: 1.5rem 0;
+        padding: 1rem 1.5rem;
+        background: var(--bg-secondary);
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .reader-body img {
+        max-width: 100%;
+        border-radius: 8px;
+        margin: 1rem 0;
+    }
+    
+    /* Bottom Navigation */
+    .reader-bottom-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: stretch;
+        gap: 1rem;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 2px solid var(--border-color);
+    }
+    
+    .bottom-nav-card {
+        flex: 1;
+        padding: 1.25rem;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        text-decoration: none;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .bottom-nav-card:hover {
+        background: var(--bg-tertiary);
+        border-color: var(--primary-color);
+        transform: translateY(-2px);
+    }
+    
+    .bottom-nav-card.disabled {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+    
+    .bottom-nav-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+    }
+    
+    .bottom-nav-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .bottom-nav-card.next {
+        text-align: right;
+    }
+    
+    .bottom-nav-card.next .bottom-nav-title {
+        justify-content: flex-end;
+    }
+    
+    /* Focus Mode */
+    body.focus-mode .sidebar,
+    body.focus-mode .reader-nav,
+    body.focus-mode .filter-bar {
+        display: none;
+    }
+    
+    body.focus-mode .reader-content {
+        padding-top: 4rem;
+    }
+    
+    body.focus-mode .exit-focus {
+        display: flex;
+    }
+    
+    .exit-focus {
+        display: none;
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        padding: 0.75rem 1.5rem;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        cursor: pointer;
+        z-index: 1000;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .exit-focus:hover {
+        background: var(--bg-secondary);
+    }
+    
+    /* Keyboard shortcuts hint */
+    .keyboard-hint {
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        padding: 0.5rem 1rem;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        opacity: 0.7;
+    }
+    
+    .keyboard-hint kbd {
+        padding: 0.2rem 0.5rem;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        margin: 0 0.25rem;
+    }
+    
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .reader-nav {
+            padding: 0.5rem 1rem;
+            left: 0 !important;
+        }
+        
+        .filter-bar {
+            padding: 0.5rem 1rem;
+            overflow-x: auto;
+            left: 0 !important;
+            top: 56px;
+        }
+        
+        .reader-content {
+            padding: 1.5rem 1rem;
+            padding-top: 130px;
+        }
+        
+        .reader-title {
+            font-size: 1.75rem;
+        }
+        
+        .reader-body {
+            font-size: 1rem;
+        }
+        
+        .reader-meta {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .bottom-nav-card {
+            padding: 1rem;
+        }
+        
+        .keyboard-hint {
+            display: none;
+        }
+        
+        .reader-nav-center {
+            order: 3;
+            width: 100%;
+            justify-content: center;
+        }
+    }
+    
+    /* Print Styles */
+    @media print {
+        .reader-nav, .filter-bar, .reader-bottom-nav, 
+        .keyboard-hint, .exit-focus, .sidebar {
+            display: none !important;
+        }
+        
+        .reader-content {
+            max-width: 100%;
+            padding: 0;
+        }
+        
+        .reader-body {
+            font-size: 12pt;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reader-container">
+    <!-- Top Navigation - Always visible -->
+    <nav class="reader-nav">
+        <div class="reader-nav-left">
+            <button class="sidebar-toggle-btn" id="reader-sidebar-toggle" title="Toggle Sidebar (S)">
+                ☰
+            </button>
+            <a href="{% url 'note_detail' slug=note.slug %}" class="back-btn">
+                ← Back
+            </a>
+            <span class="note-position">{{ current_index }} of {{ total_notes }}</span>
+        </div>
+        
+        <div class="reader-nav-center">
+            {% if prev_note %}
+            <a href="{% url 'note_reader' slug=prev_note.slug %}{{ nav_query }}" class="nav-arrow" title="Previous note (←)">
+                ‹
+            </a>
+            {% else %}
+            <span class="nav-arrow disabled">‹</span>
+            {% endif %}
+            
+            {% if next_note %}
+            <a href="{% url 'note_reader' slug=next_note.slug %}{{ nav_query }}" class="nav-arrow" title="Next note (→)">
+                ›
+            </a>
+            {% else %}
+            <span class="nav-arrow disabled">›</span>
+            {% endif %}
+        </div>
+        
+        <div class="reader-nav-right">
+            <div class="view-options">
+                <button class="view-btn" id="font-decrease" title="Decrease font size (-)">A-</button>
+                <button class="view-btn" id="font-increase" title="Increase font size (+)">A+</button>
+                <button class="view-btn" id="width-toggle" title="Toggle width (W)">↔</button>
+                <button class="view-btn" id="focus-mode" title="Focus mode (F)">🎯</button>
+                <button class="view-btn" id="print-btn" title="Print (P)">🖨️</button>
+            </div>
+            <a href="{% url 'note_edit' slug=note.slug %}" class="back-btn">✏️ Edit</a>
+        </div>
+    </nav>
+    
+    <!-- Filter Bar - Always visible below top nav -->
+    <div class="filter-bar">
+        <form method="get" id="filter-form" style="display: contents;">
+            <div class="filter-group">
+                <span class="filter-label">Sort by:</span>
+                <select name="sort" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Created Date</option>
+                    <option value="updated_at" {% if sort_by == 'updated_at' %}selected{% endif %}>Updated Date</option>
+                    <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Title</option>
+                    <option value="view_count" {% if sort_by == 'view_count' %}selected{% endif %}>Most Viewed</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">Order:</span>
+                <select name="order" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                    <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Newest First</option>
+                    <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Oldest First</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">Tag:</span>
+                <select name="tag" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                    <option value="">All Tags</option>
+                    {% for tag in all_tags %}
+                    <option value="{{ tag.slug }}" {% if filter_tag == tag.slug %}selected{% endif %}>{{ tag.name }} ({{ tag.note_count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <span class="filter-label">Group:</span>
+                <select name="group" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                    <option value="">All Groups</option>
+                    {% for group in all_groups %}
+                    <option value="{{ group.slug }}" {% if filter_group == group.slug %}selected{% endif %}>{{ group.name }} ({{ group.note_count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Main Content -->
+    <article class="reader-content" id="reader-content">
+        <header class="reader-header">
+            <h1 class="reader-title">
+                {% if note.is_pinned %}📌 {% endif %}
+                {% if note.is_favorite %}⭐ {% endif %}
+                {{ note.title }}
+            </h1>
+            
+            <div class="reader-meta">
+                <span class="reader-meta-item">
+                    📅 Created {{ note.created_at|date:"F d, Y" }}
+                </span>
+                <span class="reader-meta-item">
+                    ✏️ Updated {{ note.updated_at|date:"F d, Y" }}
+                </span>
+                <span class="reader-meta-item">
+                    📖 {{ note.word_count }} words · {{ note.reading_time }} min read
+                </span>
+                <span class="reader-meta-item">
+                    👁️ {{ note.view_count }} views
+                </span>
+                {% if note.group %}
+                <span class="reader-meta-item">
+                    {{ note.group.icon }} {{ note.group.name }}
+                </span>
+                {% endif %}
+            </div>
+            
+            {% if note.tags.exists %}
+            <div class="reader-tags">
+                {% for tag in note.tags.all %}
+                <a href="?tag={{ tag.slug }}&sort={{ sort_by }}&order={{ sort_order }}" class="reader-tag">
+                    #{{ tag.name }}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </header>
+        
+        <div class="reader-body prose" id="reader-body">
+            {{ note.content|markdown_to_html }}
+        </div>
+        
+        <!-- Bottom Navigation -->
+        <nav class="reader-bottom-nav">
+            {% if prev_note %}
+            <a href="{% url 'note_reader' slug=prev_note.slug %}{{ nav_query }}" class="bottom-nav-card prev">
+                <span class="bottom-nav-label">← Previous</span>
+                <span class="bottom-nav-title">{{ prev_note.title|truncatewords:8 }}</span>
+            </a>
+            {% else %}
+            <div class="bottom-nav-card prev disabled">
+                <span class="bottom-nav-label">← Previous</span>
+                <span class="bottom-nav-title">No previous note</span>
+            </div>
+            {% endif %}
+            
+            {% if next_note %}
+            <a href="{% url 'note_reader' slug=next_note.slug %}{{ nav_query }}" class="bottom-nav-card next">
+                <span class="bottom-nav-label">Next →</span>
+                <span class="bottom-nav-title">{{ next_note.title|truncatewords:8 }}</span>
+            </a>
+            {% else %}
+            <div class="bottom-nav-card next disabled">
+                <span class="bottom-nav-label">Next →</span>
+                <span class="bottom-nav-title">No next note</span>
+            </div>
+            {% endif %}
+        </nav>
+    </article>
+    
+    <!-- Floating Show Sidebar Button - visible when sidebar is hidden -->
+    <button class="floating-sidebar-btn" id="floating-sidebar-btn" title="Show Sidebar (S)">
+        ☰
+    </button>
+    
+    <!-- Exit Focus Mode Button -->
+    <button class="exit-focus" onclick="toggleFocusMode()">
+        ✕ Exit Focus Mode
+    </button>
+    
+    <!-- Keyboard Shortcuts Hint -->
+    <div class="keyboard-hint">
+        <kbd>S</kbd> Sidebar
+        <kbd>←</kbd> Prev
+        <kbd>→</kbd> Next
+        <kbd>F</kbd> Focus
+        <kbd>P</kbd> Print
+        <kbd>+/-</kbd> Font
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const readerBody = document.getElementById('reader-body');
+    const readerContent = document.getElementById('reader-content');
+    
+    // Font sizes
+    const fontSizes = ['small', 'normal', 'large', 'xlarge'];
+    let currentFontIndex = 1; // Start with normal
+    
+    // Width modes
+    const widthModes = ['normal', 'wide', 'full'];
+    let currentWidthIndex = 0;
+    
+    // Sidebar toggle state - check localStorage for saved preference
+    let sidebarCollapsed = localStorage.getItem('readerSidebarCollapsed') === 'true';
+    const sidebarToggleBtn = document.getElementById('reader-sidebar-toggle');
+    const floatingSidebarBtn = document.getElementById('floating-sidebar-btn');
+    
+    // Apply initial sidebar state
+    if (sidebarCollapsed) {
+        document.body.classList.add('reader-sidebar-collapsed');
+        sidebarToggleBtn.classList.add('active');
+    }
+    
+    // Sidebar toggle function
+    window.toggleReaderSidebar = function() {
+        sidebarCollapsed = !sidebarCollapsed;
+        document.body.classList.toggle('reader-sidebar-collapsed');
+        sidebarToggleBtn.classList.toggle('active');
+        localStorage.setItem('readerSidebarCollapsed', sidebarCollapsed);
+    };
+    
+    sidebarToggleBtn.addEventListener('click', toggleReaderSidebar);
+    
+    // Floating button also toggles sidebar
+    floatingSidebarBtn.addEventListener('click', toggleReaderSidebar);
+    
+    // Font size controls
+    document.getElementById('font-decrease').addEventListener('click', function() {
+        if (currentFontIndex > 0) {
+            readerBody.classList.remove(fontSizes[currentFontIndex]);
+            currentFontIndex--;
+            if (fontSizes[currentFontIndex] !== 'normal') {
+                readerBody.classList.add(fontSizes[currentFontIndex]);
+            }
+        }
+    });
+    
+    document.getElementById('font-increase').addEventListener('click', function() {
+        if (currentFontIndex < fontSizes.length - 1) {
+            readerBody.classList.remove(fontSizes[currentFontIndex]);
+            currentFontIndex++;
+            readerBody.classList.add(fontSizes[currentFontIndex]);
+        }
+    });
+    
+    // Width toggle
+    document.getElementById('width-toggle').addEventListener('click', function() {
+        readerContent.classList.remove(widthModes[currentWidthIndex]);
+        currentWidthIndex = (currentWidthIndex + 1) % widthModes.length;
+        if (widthModes[currentWidthIndex] !== 'normal') {
+            readerContent.classList.add(widthModes[currentWidthIndex]);
+        }
+    });
+    
+    // Focus mode
+    window.toggleFocusMode = function() {
+        document.body.classList.toggle('focus-mode');
+    };
+    
+    document.getElementById('focus-mode').addEventListener('click', toggleFocusMode);
+    
+    // Print
+    document.getElementById('print-btn').addEventListener('click', function() {
+        window.print();
+    });
+    
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Don't trigger if typing in input
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+            return;
+        }
+        
+        switch(e.key) {
+            case 'ArrowLeft':
+                const prevLink = document.querySelector('.bottom-nav-card.prev:not(.disabled)');
+                if (prevLink) prevLink.click();
+                break;
+            case 'ArrowRight':
+                const nextLink = document.querySelector('.bottom-nav-card.next:not(.disabled)');
+                if (nextLink) nextLink.click();
+                break;
+            case 'f':
+            case 'F':
+                toggleFocusMode();
+                break;
+            case 'p':
+            case 'P':
+                window.print();
+                break;
+            case 's':
+            case 'S':
+                toggleReaderSidebar();
+                break;
+            case '+':
+            case '=':
+                document.getElementById('font-increase').click();
+                break;
+            case '-':
+            case '_':
+                document.getElementById('font-decrease').click();
+                break;
+            case 'Escape':
+                if (document.body.classList.contains('focus-mode')) {
+                    toggleFocusMode();
+                }
+                break;
+        }
+    });
+})();
+</script>
+{% endblock %}
